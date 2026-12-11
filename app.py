@@ -1,4 +1,3 @@
-"""Flask backend: connects the web page to the LogStream pipeline."""
 import os
 import tempfile
 
@@ -18,8 +17,8 @@ def home():
 
 @app.route("/api/memory")
 def memory():
-    """Return list vs generator size."""
     return jsonify(ls.memory_sizes())
+
 
 
 @app.route("/api/search", methods=["POST"])
@@ -28,17 +27,18 @@ def search():
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify(error="Please choose a log file."), 400
+
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "log.txt")
         f.save(p)
         codes = ls.first_20(p)
-        ok = ls.verify(p)
-    return jsonify(codes=codes, count=len(codes), verified=ok)
+
+    return jsonify(codes=codes, count=len(codes))
+
 
 
 @app.errorhandler(413)
 def too_big(_):
-    """Friendly message for oversized uploads."""
     return jsonify(error="File is too large (max 50 MB)."), 413
 
 
