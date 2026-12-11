@@ -1,0 +1,7 @@
+List: 800984 bytes | Generator: 192 bytes
+
+Typical  (1000 lines, 100 errors): ['E404', 'E503', 'E404', 'E500', 'E404', 'E500', 'E500', 'E500', 'E503', 'E500', 'E404', 'E404', 'E500', 'E404', 'E500', 'E500', 'E503', 'E404', 'E503', 'E500']
+Boundary (only 5 errors): ['E503', 'E404', 'E500', 'E404', 'E500']
+Boundary (empty file): []
+Invalid  (error line with no code): ['E500']
+Invalid  (file does not exist): file not found

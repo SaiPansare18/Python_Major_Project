@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogStream - Generator Log Search</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>LogStream</h1>
+    <p>Search a large server log line by line with Python generators.</p>
+    <p class="flow">read_lines &rarr; filter_errors &rarr; extract_codes &rarr; islice(20)</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Search a log</h2>
+      <p class="hint">Upload a log file, or leave it empty to generate a sample log.</p>
+      <form id="search-form">
+        <label>Log file <input type="file" id="file"></label>
+        <label>Sample lines <input type="number" id="lines" value="1000" min="0" max="1000000"></label>
+        <button type="submit">Find first 20 errors</button>
+      </form>
+      <p id="search-msg" class="msg"></p>
+      <ul id="codes" class="chips"></ul>
+    </section>
+
+    <section class="card">
+      <h2>2. Memory: list vs generator</h2>
+      <p class="hint">1,00,000 numbers stored two ways.</p>
+      <button id="mem-btn">Compare memory</button>
+      <div id="mem-out" class="bars"></div>
+    </section>
+
+    <section class="card wide">
+      <h2>3. Test runs</h2>
+      <p class="hint">Typical, boundary and invalid inputs.</p>
+      <button id="test-btn">Run tests</button>
+      <div class="table-wrap">
+        <table id="test-table" hidden>
+          <thead><tr><th>Type</th><th>Input</th><th>Count</th><th>Output</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Case Study 106 &ndash; Programming Fundamentals with Python</footer>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

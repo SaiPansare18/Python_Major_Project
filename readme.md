@@ -1,7 +1,35 @@
 # Case Study 106 – LogStream (Generators)
 
-Run: `python logstream.py` (needs only Python 3, no extra libraries).
-Files: `logstream.py` (code), `output.txt` (recorded output of the run below).
+A small web application that searches a server log line by line using Python generators, and shows why this
+uses far less memory than loading the whole file into a list.
+
+## Project structure
+```
+app.py              Flask backend (routes)
+logstream.py        Generators, pipeline, memory comparison, tests
+templates/index.html  Web page
+static/style.css      Responsive styling (works on phone and desktop)
+static/script.js      Calls the backend and shows the results
+requirements.txt      Only dependency: flask
+output.txt            Recorded output of the command-line run
+```
+
+## How to run
+```
+pip install -r requirements.txt
+python app.py
+```
+Open http://127.0.0.1:5000 in a browser. To run only the command-line version: `python logstream.py`.
+
+## How the web app works
+| Page section | Route in `app.py` | What it does |
+|---|---|---|
+| 1. Search a log | `POST /api/search` | Runs the pipeline on an uploaded file, or on a generated sample log |
+| 2. Memory comparison | `GET /api/memory` | Returns `sys.getsizeof` of a list and a generator of 1,00,000 numbers |
+| 3. Test runs | `GET /api/tests` | Runs the typical, boundary and invalid tests |
+
+The backend validates input: a non-numeric or out-of-range line count returns a clear error, uploads over 50 MB are
+rejected, and the page shows file contents as plain text only (never as HTML).
 
 ## Task 1 – Pipeline
 `read_lines(path)` → `filter_errors(lines)` → `extract_codes(lines)` → `islice(..., 20)`.
@@ -20,8 +48,9 @@ Each generator uses `yield` and handles one line at a time. `make_log()` creates
 List = 800,984 bytes, generator expression = 192 bytes.
 
 ## Task 3 – Code organisation
-Each function has a docstring and one job: create log, read lines, filter errors, extract codes,
-run the pipeline, run one test.
+Each function has a docstring and one job. `logstream.py` holds the logic (create log, read lines, filter errors,
+extract codes, run the pipeline, memory sizes, tests). `app.py` only connects the web page to that logic, and the
+HTML/CSS/JS only display results.
 
 ## Task 4 – Assumptions and verification
 **Assumptions:** each log line looks like `DATE TIME LEVEL CODE message`; an error line contains
@@ -59,5 +88,4 @@ print(next(g), next(g))   # 1 2
 1. When the data is needed many times or by index (e.g. `data[5]`, `len(data)`, looping twice): a generator is
    used up after one pass and cannot be indexed, so a list is better.
 2. When the data is small, or you need operations such as sorting, reversing or random access: the whole data
-   must be in memory anyway, so a generator adds complexity with no benefit.# Python_Major_Project
-# Python_Major_Project
+   must be in memory anyway, so a generator adds complexity with no benefit.
