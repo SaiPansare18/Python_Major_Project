@@ -24,28 +24,16 @@ def memory():
 
 @app.route("/api/search", methods=["POST"])
 def search():
-    """Run the pipeline on an uploaded log, or on a generated sample log."""
+    """Run the pipeline on the uploaded log file."""
     f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(error="Please choose a log file."), 400
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "log.txt")
-        if f and f.filename:
-            f.save(p)
-        else:
-            try:
-                n = int(request.form.get("lines", 1000))
-            except ValueError:
-                return jsonify(error="Number of lines must be a whole number."), 400
-            if not 0 <= n <= 1000000:
-                return jsonify(error="Number of lines must be between 0 and 1,000,000."), 400
-            ls.make_log(p, n)
+        f.save(p)
         codes = ls.first_20(p)
-    return jsonify(codes=codes, count=len(codes))
-
-
-@app.route("/api/tests")
-def tests():
-    """Run the typical, boundary and invalid tests."""
-    return jsonify(ls.run_tests())
+        ok = ls.verify(p)
+    return jsonify(codes=codes, count=len(codes), verified=ok)
 
 
 @app.errorhandler(413)

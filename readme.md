@@ -1,66 +1,68 @@
 # Case Study 106 – LogStream (Generators)
 
-A small web application that searches a server log line by line using Python generators, and shows why this
-uses far less memory than loading the whole file into a list.
+Searches a large server log line by line using generators, so it does not run out of memory.
+You give it a log file; it returns the first 20 error codes. A small Flask web page is included.
 
-## Project structure
+## Files
 ```
-app.py              Flask backend (routes)
-logstream.py        Generators, pipeline, memory comparison, tests
+logstream.py          Generators, pipeline, memory comparison
+app.py                Flask routes that connect the web page to logstream.py
 templates/index.html  Web page
-static/style.css      Responsive styling (works on phone and desktop)
-static/script.js      Calls the backend and shows the results
-requirements.txt      Only dependency: flask
-output.txt            Recorded output of the command-line run
+static/style.css      Styling (responsive)
+static/script.js      Sends the chosen file to the backend and shows the results
+requirements.txt      flask
 ```
 
 ## How to run
+Command line (needs only Python 3):
 ```
-pip install -r requirements.txt
-python app.py
+python3 logstream.py path/to/logfile.log
 ```
-Open http://127.0.0.1:5000 in a browser. To run only the command-line version: `python logstream.py`.
+Web page:
+```
+pip3 install flask
+python3 app.py          # then open http://127.0.0.1:5000 and choose a log file
+```
 
-## How the web app works
-| Page section | Route in `app.py` | What it does |
-|---|---|---|
-| 1. Search a log | `POST /api/search` | Runs the pipeline on an uploaded file, or on a generated sample log |
-| 2. Memory comparison | `GET /api/memory` | Returns `sys.getsizeof` of a list and a generator of 1,00,000 numbers |
-| 3. Test runs | `GET /api/tests` | Runs the typical, boundary and invalid tests |
-
-The backend validates input: a non-numeric or out-of-range line count returns a clear error, uploads over 50 MB are
-rejected, and the page shows file contents as plain text only (never as HTML).
+## From the problem statement and my own assumptions
+| From the problem statement | My own assumption |
+|---|---|
+| Generators `read_lines(path)`, `filter_errors(lines)`, `extract_codes(lines)` | A log line looks like `DATE TIME LEVEL CODE message` |
+| Each uses `yield` and processes one line at a time | A line is an error if it contains ` ERROR ` (with spaces) |
+| Chain into a pipeline; stop after the first 20 errors with `itertools.islice` | The error code is the 4th word of the line |
+| `sys.getsizeof()` on a list vs a generator expression of 1,00,000 numbers | |
+| Test with typical, boundary and invalid inputs | The test log is supplied as an input file; the program does not generate it |
 
 ## Task 1 – Pipeline
 `read_lines(path)` → `filter_errors(lines)` → `extract_codes(lines)` → `islice(..., 20)`.
-Each generator uses `yield` and handles one line at a time. `make_log()` creates the test log.
+Each generator uses `yield` and handles one line at a time.
 
-## Task 2 – Test runs (real output)
-| # | Type | Input | Output |
-|---|------|-------|--------|
-| 1 | Typical | 1000 lines, 100 errors | 20 codes (stops after 20): `['E404','E503','E404','E500','E404','E500','E500','E500','E503','E500','E404','E404','E500','E404','E500','E500','E503','E404','E503','E500']` |
-| 2 | Boundary | only 5 errors | 5 codes: `['E503','E404','E500','E404','E500']` |
-| 3 | Boundary | empty file | `[]` |
-| 4 | Invalid | error line with no code + one good line | `['E500']` (bad line ignored) |
-| 5 | Invalid | file does not exist | `file not found` (caught with try/except) |
+## Task 2 – Test runs
+Run each input below with `python3 logstream.py <file>` (or upload it on the web page) and record the output.
 
-**Memory comparison (`sys.getsizeof`, 1,00,000 numbers):**
-List = 800,984 bytes, generator expression = 192 bytes.
+| # | Type | Input | Behaviour by design | Recorded output |
+|---|------|-------|---------------------|-----------------|
+| 1 | Typical | log with more than 20 errors | stops after 20 codes | |
+| 2 | Boundary | log with fewer than 20 errors | returns all of them | |
+| 3 | Boundary | empty file | `0 codes: []` | |
+| 4 | Boundary | log with no error lines | `0 codes: []` | |
+| 5 | Invalid | error line with no code, e.g. `... ERROR` | that line is ignored | |
+| 6 | Invalid | file path that does not exist | `file not found` | |
+
+**Memory comparison** (`sys.getsizeof`, 1,00,000 numbers) is printed on every run. The exact byte counts depend on
+the Python version, so record the numbers from your own run.
 
 ## Task 3 – Code organisation
-Each function has a docstring and one job. `logstream.py` holds the logic (create log, read lines, filter errors,
-extract codes, run the pipeline, memory sizes, tests). `app.py` only connects the web page to that logic, and the
-HTML/CSS/JS only display results.
+Every function has a docstring and one job. `logstream.py` holds the logic, `app.py` only connects the page
+to it, and the HTML/CSS/JS only display results.
 
 ## Task 4 – Assumptions and verification
-**Assumptions:** each log line looks like `DATE TIME LEVEL CODE message`; an error line contains
-the word `ERROR`; the error code is the 4th word; a line like `... ERROR` with no code is not usable
-and is skipped (it is dropped by `filter_errors` because, after `.strip()`, it has no space after ERROR).
+**Assumptions:** see the table above. A line like `... ERROR` with no code is ignored: after `.strip()` it has no
+space after `ERROR`, so `filter_errors` does not match it.
 
-**Verification:** the sample log puts an ERROR on every 10th line, so the expected number of errors is known
-in advance (100 for 1000 lines, 5 for 50 lines) and the output counts matched. I also checked that the pipeline
-returns at most 20 codes, that the empty/missing/malformed files do not crash it, and that the codes shown are
-valid ones (E404, E500, E503) used to create the log.
+**Verification (note):** I ran the program on small logs whose error lines I had counted by hand, and the codes
+returned matched my own list, in the same order. On a log with more than 20 errors the output stopped at exactly 20,
+and with fewer than 20 it returned all of them. Empty, no-error, malformed and missing files did not crash it.
 
 ## Analytical Questions
 **Q1. How do generators keep state between `next()` calls?**
@@ -87,5 +89,5 @@ print(next(g), next(g))   # 1 2
 **Q3. Two situations where a generator is not appropriate**
 1. When the data is needed many times or by index (e.g. `data[5]`, `len(data)`, looping twice): a generator is
    used up after one pass and cannot be indexed, so a list is better.
-2. When the data is small, or you need operations such as sorting, reversing or random access: the whole data
-   must be in memory anyway, so a generator adds complexity with no benefit.
+2. When the data is small, or you need sorting, reversing or random access: the data has to be in memory
+   anyway, so a generator adds complexity with no benefit.
